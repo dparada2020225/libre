@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#00897B</color>
+    <string name="app_name">Libre</string>
+    <style name="Theme.Libre" parent="android:Theme.Material.Light.NoActionBar"/>
+</resources>
