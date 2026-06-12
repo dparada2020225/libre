@@ -15,7 +15,7 @@ Aplicación Android para dejar vicios y malos hábitos. Permite registrar tantos
 
 ## Descarga
 
-Descarga el APK más reciente desde la sección de [Releases](https://github.com/TU_USUARIO/libre/releases).
+Descarga el APK más reciente desde la sección de [Releases](https://github.com/dparada2020225/libre/releases).
 
 > Al instalarlo deberás permitir la instalación de aplicaciones de orígenes desconocidos.
 
