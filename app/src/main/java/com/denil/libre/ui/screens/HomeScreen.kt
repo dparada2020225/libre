@@ -22,15 +22,19 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,17 +52,34 @@ import com.denil.libre.util.DAY_MS
 import com.denil.libre.util.formatDuration
 import com.denil.libre.util.quoteOfTheDay
 import com.denil.libre.util.rememberNow
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 private val EMOJIS = listOf(
-    "🚬", "🍺", "🍷", "💊", "📱", "🎮", "🎰", "🍔",
-    "☕", "🛒", "🎲", "💸", "🍬", "🌿", "😤", "🎯"
+    "💨", // vape
+    "🚬", // cigarro
+    "🍺", // alcohol (cerveza, vino, etc.)
+    "💊", // sustancias
+    "🎰", // apuestas (casino, dados, etc.)
+    "✋", // hábitos manuales
+    "🌿", // la plantita
+    "🍔", // comida chatarra
+    "📱", // celular / redes
+    "🎮", // videojuegos
+    "☕", // cafeína
+    "🛒", // compras
+    "🍬", // azúcar
+    "🎯"  // otro
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     habits: List<Habit>,
-    onAdd: (String, String) -> Unit,
+    onAdd: (String, String, Int) -> Unit,
     onOpen: (String) -> Unit
 ) {
     var showAdd by remember { mutableStateOf(false) }
@@ -105,8 +126,8 @@ fun HomeScreen(
     if (showAdd) {
         AddHabitDialog(
             onDismiss = { showAdd = false },
-            onConfirm = { name, emoji ->
-                onAdd(name, emoji)
+            onConfirm = { name, emoji, daysAgo ->
+                onAdd(name, emoji, daysAgo)
                 showAdd = false
             }
         )
@@ -175,13 +196,19 @@ private fun HabitCard(habit: Habit, now: Long, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddHabitDialog(
     onDismiss: () -> Unit,
-    onConfirm: (String, String) -> Unit
+    onConfirm: (String, String, Int) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var emoji by remember { mutableStateOf(EMOJIS.first()) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    val dateState = rememberDatePickerState(
+        initialSelectedDateMillis = System.currentTimeMillis()
+    )
+    val daysAgo = daysAgoFromUtc(dateState.selectedDateMillis)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -194,6 +221,21 @@ private fun AddHabitDialog(
                     label = { Text("¿Qué quieres dejar?") },
                     singleLine = true
                 )
+                Spacer(Modifier.height(12.dp))
+                Text("¿Desde cuándo lo dejaste?", style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        when (daysAgo) {
+                            0 -> "Hoy"
+                            1 -> "Ayer (1 día)"
+                            else -> "${formatPickedDate(dateState.selectedDateMillis)} (hace $daysAgo días)"
+                        }
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
                 Text("Elige un ícono", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(8.dp))
@@ -223,11 +265,55 @@ private fun AddHabitDialog(
         confirmButton = {
             TextButton(
                 enabled = name.isNotBlank(),
-                onClick = { onConfirm(name.trim(), emoji) }
+                onClick = { onConfirm(name.trim(), emoji, daysAgo) }
             ) { Text("Agregar") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancelar") }
         }
     )
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Aceptar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancelar") }
+            }
+        ) {
+            DatePicker(state = dateState, showModeToggle = false)
+        }
+    }
+}
+
+/** Convierte la fecha elegida (medianoche UTC del DatePicker) a días transcurridos hasta hoy. */
+private fun daysAgoFromUtc(utcMillis: Long?): Int {
+    if (utcMillis == null) return 0
+    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMillis }
+    val selectedLocal = Calendar.getInstance().apply {
+        clear()
+        set(
+            utc.get(Calendar.YEAR),
+            utc.get(Calendar.MONTH),
+            utc.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+    val todayMidnight = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    // Redondeo para evitar errores por cambios de horario (DST)
+    val diff = ((todayMidnight.timeInMillis - selectedLocal.timeInMillis + DAY_MS / 2) / DAY_MS).toInt()
+    return diff.coerceAtLeast(0)
+}
+
+private fun formatPickedDate(utcMillis: Long?): String {
+    if (utcMillis == null) return "Hoy"
+    val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+    sdf.timeZone = TimeZone.getTimeZone("UTC")
+    return sdf.format(Date(utcMillis))
 }

@@ -55,6 +55,21 @@ fun formatDuration(ms: Long): String {
     }
 }
 
+/** Formato completo y exacto: incluye siempre horas, minutos y segundos. Para el historial. */
+fun formatDurationFull(ms: Long): String {
+    val s = ms / 1000
+    val d = s / 86400
+    val h = (s % 86400) / 3600
+    val m = (s % 3600) / 60
+    val sec = s % 60
+    val parts = mutableListOf<String>()
+    if (d > 0) parts.add("$d d")
+    if (h > 0 || d > 0) parts.add("$h h")
+    if (m > 0 || h > 0 || d > 0) parts.add("$m min")
+    parts.add("$sec s")
+    return parts.joinToString(" ")
+}
+
 fun formatDate(ms: Long): String =
     SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(ms))
 

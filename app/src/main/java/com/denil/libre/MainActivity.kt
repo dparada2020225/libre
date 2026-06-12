@@ -47,15 +47,15 @@ fun LibreApp() {
     if (selected == null) {
         HomeScreen(
             habits = habits,
-            onAdd = { name, emoji ->
-                val now = System.currentTimeMillis()
+            onAdd = { name, emoji, daysAgo ->
+                val start = System.currentTimeMillis() - daysAgo * 86_400_000L
                 update(
                     habits + Habit(
                         id = UUID.randomUUID().toString(),
                         name = name,
                         emoji = emoji,
-                        created = now,
-                        start = now,
+                        created = start,
+                        start = start,
                         relapses = emptyList()
                     )
                 )

@@ -46,6 +46,7 @@ import com.denil.libre.util.DAY_MS
 import com.denil.libre.util.MILESTONES
 import com.denil.libre.util.formatDate
 import com.denil.libre.util.formatDuration
+import com.denil.libre.util.formatDurationFull
 import com.denil.libre.util.rememberNow
 import java.util.Locale
 
@@ -247,7 +248,7 @@ private fun RelapseItem(relapse: Relapse, lasted: Long) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "La racha duró ${formatDuration(lasted)}",
+                text = "La racha duró ${formatDurationFull(lasted)}",
                 style = MaterialTheme.typography.bodyMedium
             )
             if (relapse.note.isNotBlank()) {
