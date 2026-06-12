@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -55,6 +56,7 @@ import java.util.Locale
 fun DetailScreen(
     habit: Habit,
     onBack: () -> Unit,
+    onRename: (String) -> Unit,
     onRelapse: (String) -> Unit,
     onDelete: () -> Unit
 ) {
@@ -62,6 +64,7 @@ fun DetailScreen(
     val elapsed = (now - habit.start).coerceAtLeast(0)
     var showRelapse by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -73,6 +76,9 @@ fun DetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showRename = true }) {
+                        Icon(Icons.Default.Edit, contentDescription = "Editar nombre")
+                    }
                     IconButton(onClick = { showDelete = true }) {
                         Icon(Icons.Default.Delete, contentDescription = "Eliminar")
                     }
@@ -126,6 +132,34 @@ fun DetailScreen(
             onConfirm = { note ->
                 onRelapse(note)
                 showRelapse = false
+            }
+        )
+    }
+
+    if (showRename) {
+        var newName by remember { mutableStateOf(habit.name) }
+        AlertDialog(
+            onDismissRequest = { showRename = false },
+            title = { Text("Editar nombre") },
+            text = {
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    label = { Text("Nombre del hábito") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = newName.isNotBlank(),
+                    onClick = {
+                        onRename(newName.trim())
+                        showRename = false
+                    }
+                ) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRename = false }) { Text("Cancelar") }
             }
         )
     }

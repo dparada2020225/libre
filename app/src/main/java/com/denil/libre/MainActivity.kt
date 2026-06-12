@@ -66,6 +66,11 @@ fun LibreApp() {
         DetailScreen(
             habit = selected,
             onBack = { selectedId = null },
+            onRename = { newName ->
+                update(habits.map {
+                    if (it.id == selected.id) it.copy(name = newName) else it
+                })
+            },
             onRelapse = { note ->
                 val now = System.currentTimeMillis()
                 update(habits.map {
